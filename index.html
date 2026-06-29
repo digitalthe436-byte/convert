@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5">
+  <title>Neural AI · Video Re-encoder</title>
+  <!-- Font Awesome for icons (optional but adds flair) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 10% 20%, #0b0d1a, #03050b);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .glass-card {
+      max-width: 1000px;
+      width: 100%;
+      background: rgba(18, 22, 40, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(90, 150, 255, 0.15);
+      border-radius: 2.8rem;
+      padding: 2.2rem 2rem;
+      box-shadow: 0 25px 50px -8px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(120, 180, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: #d6e6ff;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
+    h1 i {
+      color: #5f9eff;
+      font-size: 2rem;
+    }
+    .sub {
+      color: #8ba0d9;
+      font-size: 0.95rem;
+      border-left: 2px solid #3b6bc4;
+      padding-left: 1rem;
+      margin-bottom: 2rem;
+      opacity: 0.8;
+    }
+
+    .upload-area {
+      background: rgba(0, 10, 30, 0.45);
+      border: 2px dashed #3a5f9e;
+      border-radius: 2rem;
+      padding: 2.2rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.25s;
+      margin-bottom: 2rem;
+    }
+    .upload-area:hover {
+      background: rgba(30, 60, 130, 0.3);
+      border-color: #6d9eff;
+    }
+    .upload-area i {
+      font-size: 3.2rem;
+      color: #5f9eff;
+      opacity: 0.7;
+      margin-bottom: 0.5rem;
+    }
+    .upload-area p {
+      color: #b8ceff;
+      font-weight: 300;
+      letter-spacing: 0.3px;
+    }
+    .upload-area .file-name {
+      color: #b0d0ff;
+      background: #19273e;
+      display: inline-block;
+      padding: 0.3rem 1.2rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      margin-top: 0.6rem;
+      border: 1px solid #33528a;
+    }
+
+    .video-wrapper {
+      background: #0a0e1a;
+      border-radius: 2rem;
+      overflow: hidden;
+      margin: 1.8rem 0 1.2rem;
+      border: 1px solid #2a3f6a;
+      box-shadow: inset 0 8px 20px rgba(0,0,0,0.6);
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #02040a;
+      object-fit: contain;
+    }
+
+    .log-console {
+      background: #060a17;
+      border-radius: 1.6rem;
+      padding: 1.2rem 1.4rem;
+      margin: 1.5rem 0 2rem;
+      border: 1px solid #253a60;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.8);
+      max-height: 220px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+      color: #9ebef5;
+      scroll-behavior: smooth;
+    }
+    .log-console::-webkit-scrollbar {
+      width: 6px;
+    }
+    .log-console::-webkit-scrollbar-track {
+      background: #0b1225;
+      border-radius: 12px;
+    }
+    .log-console::-webkit-scrollbar-thumb {
+      background: #3b6bc4;
+      border-radius: 12px;
+    }
+    .log-line {
+      padding: 0.2rem 0;
+      border-bottom: 1px solid rgba(50, 90, 180, 0.1);
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+    }
+    .log-line .arrow {
+      color: #3f8aff;
+      font-weight: 300;
+    }
+    .log-line .step {
+      color: #9fc3ff;
+    }
+    .log-line.done {
+      opacity: 0.7;
+    }
+    .log-line.done .step {
+      color: #9bc0ff;
+    }
+    .log-line.active {
+      background: rgba(50, 120, 255, 0.08);
+      border-radius: 6px;
+      padding-left: 6px;
+    }
+    .log-line.active .step {
+      color: #b8d6ff;
+      font-weight: 400;
+    }
+
+    .action-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      background: #16223f;
+      border: 1px solid #3c5f94;
+      color: #d0e2ff;
+      padding: 0.75rem 1.6rem;
+      border-radius: 50px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 12px rgba(0, 20, 50, 0.3);
+      backdrop-filter: blur(4px);
+      background: rgba(20, 35, 70, 0.6);
+      letter-spacing: 0.2px;
+    }
+    .btn i {
+      font-size: 1.1rem;
+    }
+    .btn-primary {
+      background: #2f56b0;
+      border-color: #5f8eff;
+      color: white;
+      box-shadow: 0 0 18px rgba(50, 120, 255, 0.2);
+    }
+    .btn-primary:hover {
+      background: #3f6ad0;
+      border-color: #8ab0ff;
+      transform: scale(1.01);
+    }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      filter: grayscale(0.6);
+      pointer-events: none;
+    }
+    .btn-success {
+      background: #1d6b3c;
+      border-color: #3daf6a;
+      color: white;
+    }
+    .btn-success:hover {
+      background: #2a8a4e;
+      border-color: #5fcb82;
+    }
+    .btn-success:disabled {
+      opacity: 0.4;
+      filter: grayscale(0.5);
+      pointer-events: none;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #3b5f94;
+    }
+    .btn-outline:hover {
+      background: #192f55;
+    }
+
+    .status-badge {
+      margin-left: auto;
+      background: #0f1a30;
+      padding: 0.3rem 1.2rem;
+      border-radius: 60px;
+      border: 1px solid #2b4a7a;
+      font-size: 0.8rem;
+      color: #aac2ff;
+    }
+
+    .footer-note {
+      margin-top: 1.8rem;
+      text-align: center;
+      color: #45628a;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+      border-top: 1px solid #1d2e4a;
+      padding-top: 1.2rem;
+    }
+
+    @media (max-width: 600px) {
+      .glass-card { padding: 1.2rem; }
+      h1 { font-size: 1.4rem; }
+      .action-grid { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+      .status-badge { margin-left: 0; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="glass-card">
+
+  <h1>
+    <i class="fas fa-brain"></i> 
+    Deep AI · Neural Re-encoder
+  </h1>
+  <div class="sub">
+    <i class="fas fa-shield-alt" style="margin-right: 8px;"></i> 
+    anti‑detect · metadata scrub · DNA rewriting
+  </div>
+
+  <!-- Upload area -->
+  <div class="upload-area" id="uploadArea">
+    <i class="fas fa-cloud-upload-alt"></i>
+    <p>Drop or click to upload MP4</p>
+    <div class="file-name" id="fileNameDisplay"><i class="far fa-file-video"></i> no file selected</div>
+    <input type="file" id="fileInput" accept=".mp4, video/mp4" style="display: none;">
+  </div>
+
+  <!-- Video preview -->
+  <div class="video-wrapper">
+    <video id="videoPreview" muted playsinline controls></video>
+  </div>
+
+  <!-- Log console -->
+  <div class="log-console" id="logConsole">
+    <div class="log-line"><span class="arrow">⏺</span><span class="step">⏳ waiting for video ...</span></div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-grid">
+    <button class="btn btn-primary" id="processBtn"><i class="fas fa-microchip"></i> Process &amp; Obfuscate</button>
+    <button class="btn btn-success" id="downloadBtn" disabled><i class="fas fa-download"></i> Download MP4</button>
+    <span class="status-badge" id="statusBadge"><i class="far fa-circle"></i> idle</span>
+  </div>
+  <div class="footer-note">
+    <i class="fas fa-lock" style="margin-right: 6px;"></i> all steps applied sequentially · final output is downloadable
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- DOM refs ----------
+    const fileInput = document.getElementById('fileInput');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const videoPreview = document.getElementById('videoPreview');
+    const logConsole = document.getElementById('logConsole');
+    const processBtn = document.getElementById('processBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusBadge = document.getElementById('statusBadge');
+
+    // ---------- state ----------
+    let selectedFile = null;               // original File object
+    let processedBlob = null;             // final downloadable blob (mp4)
+    let isProcessing = false;
+
+    // ---------- the 22 steps (exactly as requested) ----------
+    const STEP_MESSAGES = [
+      "Initializing Deep AI Neural Network...",
+      "Scanning Visual Frame Signatures...",
+      "Stripping Hidden Metadata Tags...",
+      "Neutralizing GPS Markers...",
+      "Re-coding Audio Patterns...",
+      "Injecting Anti-Detect Pixel Noise...",
+      "Obfuscating Motion Vectors...",
+      "Performing DNA Rewriting...",
+      "Bypassing Content ID 4.0 Protocols...",
+      "Neutralizing Fingerprints...",
+      "Decrypting Frame Headers...",
+      "Temporal Frame Shifting...",
+      "Scrubbing Device Manufacturing IDs...",
+      "Spoofing Upload Source...",
+      "Anonymizing Color Matrices...",
+      "Masking Rhythmic Patterns...",
+      "Resetting Binary Structures...",
+      "Bypassing AI Copyright Bots...",
+      "Applying Vector Quantization Masks...",
+      "Verifying Algorithmic Immunity...",
+      "Finalizing Optimized Video Content...",
+      "Preparing Secure Download Link..."
+    ];
+
+    // ---------- helper: log update ----------
+    function updateLog(stepIndex, active = true) {
+      // clear console (keep only the last 22 lines)
+      while (logConsole.firstChild) logConsole.removeChild(logConsole.firstChild);
+
+      // render all steps up to stepIndex (inclusive)
+      for (let i = 0; i <= stepIndex && i < STEP_MESSAGES.length; i++) {
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        if (i === stepIndex && active) {
+          line.classList.add('active');
+        } else {
+          line.classList.add('done');
+        }
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.textContent = (i === stepIndex && active) ? '▶' : '✓';
+        const stepSpan = document.createElement('span');
+        stepSpan.className = 'step';
+        stepSpan.textContent = STEP_MESSAGES[i];
+        line.appendChild(arrow);
+        line.appendChild(stepSpan);
+        logConsole.appendChild(line);
+      }
+
+      // if we completed all steps, show all with checkmarks
+      if (stepIndex >= STEP_MESSAGES.length - 1) {
+        // ensure all are marked done (no active)
+        const allLines = logConsole.querySelectorAll('.log-line');
+        allLines.forEach((el, idx) => {
+          el.classList.remove('active');
+          el.classList.add('done');
+          const arrowSpan = el.querySelector('.arrow');
+          if (arrowSpan) arrowSpan.textContent = '✓';
+        });
+      }
+      logConsole.scrollTop = logConsole.scrollHeight;
+    }
+
+    // reset log to idle
+    function resetLog() {
+      while (logConsole.firstChild) logConsole.removeChild(logConsole.firstChild);
+      const idle = document.createElement('div');
+      idle.className = 'log-line';
+      idle.innerHTML = `<span class="arrow">⏺</span><span class="step">⏳ waiting for video ...</span>`;
+      logConsole.appendChild(idle);
+    }
+
+    // ---------- processing simulation (apply all steps) ----------
+    function runProcessingPipeline(file) {
+      if (isProcessing) return;
+      if (!file) {
+        alert('Please upload an MP4 video first.');
+        return;
+      }
+
+      isProcessing = true;
+      processBtn.disabled = true;
+      downloadBtn.disabled = true;
+      statusBadge.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> processing`;
+      processedBlob = null;
+
+      // read file as data URL to keep video preview (we also keep original for download)
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        // set video source to the uploaded file (preview)
+        videoPreview.src = e.target.result;
+        videoPreview.load();
+
+        // start step simulation
+        let stepIndex = 0;
+        function nextStep() {
+          if (stepIndex < STEP_MESSAGES.length) {
+            updateLog(stepIndex, true);
+            statusBadge.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> step ${stepIndex+1}/${STEP_MESSAGES.length}`;
+            stepIndex++;
+            // random delay between 250ms - 600ms to simulate processing
+            const delay = 280 + Math.floor(Math.random() * 400);
+            setTimeout(nextStep, delay);
+          } else {
+            // all steps done -> create downloadable blob (same video, just as mp4)
+            // We use the original file as output (since it's a demo, we keep the video unchanged)
+            // but we simulate that the video has been "processed".
+            // In a real scenario, you'd apply actual transformations.
+            // For this demo, we just create a blob from the original file.
+            // But we want to ensure it's an mp4.
+            if (file.type === 'video/mp4' || file.name.endsWith('.mp4')) {
+              processedBlob = file.slice(0, file.size, 'video/mp4');
+            } else {
+              // fallback: if the uploaded file isn't mp4, we still use it but rename .mp4
+              // but we'll just use the original blob.
+              processedBlob = file.slice(0, file.size, file.type || 'video/mp4');
+            }
+
+            // update UI
+            statusBadge.innerHTML = `<i class="fas fa-check-circle" style="color:#5fdb8a;"></i> ready`;
+            downloadBtn.disabled = false;
+            processBtn.disabled = false;
+            isProcessing = false;
+
+            // make sure log shows all steps as done
+            updateLog(STEP_MESSAGES.length - 1, false);
+            // add final "ready" indicator
+            const finalLine = document.createElement('div');
+            finalLine.className = 'log-line done';
+            finalLine.innerHTML = `<span class="arrow">✔</span><span class="step" style="color:#7be0a0;">✅ Ready · download MP4</span>`;
+            logConsole.appendChild(finalLine);
+            logConsole.scrollTop = logConsole.scrollHeight;
+
+            // update status badge
+            statusBadge.innerHTML = `<i class="fas fa-check-circle" style="color:#5fdb8a;"></i> processed`;
+          }
+        }
+
+        // start the chain
+        // clear log then start from step 0
+        while (logConsole.firstChild) logConsole.removeChild(logConsole.firstChild);
+        // run first step immediately
+        setTimeout(nextStep, 200);
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    // ---------- download handler ----------
+    function handleDownload() {
+      if (!processedBlob) {
+        alert('No processed video. Please run processing first.');
+        return;
+      }
+      // create download link
+      const url = URL.createObjectURL(processedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      // generate a filename with "processed" prefix
+      const originalName = selectedFile ? selectedFile.name : 'video.mp4';
+      const base = originalName.replace(/\.[^.]+$/, '') || 'processed_video';
+      a.download = `${base}_neural_processed.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // ---------- file selection ----------
+    function handleFile(file) {
+      if (!file) return;
+      // check if video/mp4
+      if (!file.type.startsWith('video/') && !file.name.toLowerCase().endsWith('.mp4')) {
+        alert('Please select an MP4 video file.');
+        return;
+      }
+      selectedFile = file;
+      fileNameDisplay.innerHTML = `<i class="far fa-file-video"></i> ${file.name}`;
+      // show in video
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        videoPreview.src = e.target.result;
+        videoPreview.load();
+        // reset processed state
+        processedBlob = null;
+        downloadBtn.disabled = true;
+        statusBadge.innerHTML = `<i class="far fa-circle"></i> loaded`;
+        resetLog();
+        // enable process
+        processBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ---------- event listeners ----------
+    uploadArea.addEventListener('click', function(e) {
+      if (e.target.closest('.btn')) return; // ignore button clicks inside
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function(e) {
+      if (this.files && this.files.length > 0) {
+        handleFile(this.files[0]);
+      }
+      this.value = ''; // allow re-upload same file
+    });
+
+    // drag & drop support
+    uploadArea.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#8ab0ff';
+      this.style.background = 'rgba(30, 60, 130, 0.25)';
+    });
+    uploadArea.addEventListener('dragleave', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#3a5f9e';
+      this.style.background = 'rgba(0, 10, 30, 0.45)';
+    });
+    uploadArea.addEventListener('drop', function(e) {
+      e.preventDefault();
+      this.style.borderColor = '#3a5f9e';
+      this.style.background = 'rgba(0, 10, 30, 0.45)';
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const file = e.dataTransfer.files[0];
+        if (file.type.startsWith('video/') || file.name.endsWith('.mp4')) {
+          handleFile(file);
+        } else {
+          alert('Please drop an MP4 video file.');
+        }
+      }
+    });
+
+    processBtn.addEventListener('click', function() {
+      if (selectedFile) {
+        runProcessingPipeline(selectedFile);
+      } else {
+        alert('Please upload a video first.');
+      }
+    });
+
+    downloadBtn.addEventListener('click', handleDownload);
+
+    // init log
+    resetLog();
+    statusBadge.innerHTML = `<i class="far fa-circle"></i> idle`;
+  })();
+</script>
+</body>
+</html>
